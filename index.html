@@ -1,0 +1,703 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Grass Touching</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; user-select: none; }
+body {
+  background: #000;
+  overflow: hidden;
+  height: 100vh;
+  width: 100vw;
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  cursor: default;
+}
+#sky {
+  position: fixed;
+  top: 0; left: 0;
+  width: 100%; height: 100%;
+  z-index: 0;
+}
+#stars {
+  position: fixed;
+  top: 0; left: 0;
+  width: 100%; height: 85%;
+  z-index: 1;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 1s;
+}
+.star {
+  position: absolute;
+  border-radius: 50%;
+  background: white;
+  animation: twinkle ease-in-out infinite alternate;
+}
+@keyframes twinkle {
+  0% { opacity: 0.2; transform: scale(0.8); }
+  100% { opacity: 1; transform: scale(1.2); }
+}
+#sun-moon {
+  position: fixed;
+  z-index: 2;
+  pointer-events: none;
+  transition: all 0.5s;
+}
+#sun-moon .body {
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  box-shadow: 0 0 80px 20px rgba(255,200,100,0.4);
+  transition: all 0.5s;
+}
+#sun-moon .glow {
+  position: absolute;
+  top: 50%; left: 50%;
+  width: 120px;
+  height: 120px;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  transition: all 0.5s;
+}
+#ground {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: 85%;
+  z-index: 3;
+  transition: background 1s;
+}
+#horizon-glow {
+  position: fixed;
+  bottom: 13%;
+  left: 0;
+  width: 100%;
+  height: 10%;
+  z-index: 1;
+  pointer-events: none;
+  transition: background 1s;
+}
+.grass-blade {
+  position: absolute;
+  bottom: 0;
+  width: 6px;
+  border-radius: 3px 3px 0 0;
+  cursor: pointer;
+  transition: transform 0.05s, filter 1s;
+  z-index: 4;
+}
+.grass-blade:active {
+  transform: scale(1.3);
+}
+.grass-blade.clicked {
+  animation: fadeAway 0.3s ease-out forwards;
+}
+@keyframes fadeAway {
+  0% { opacity: 1; transform: scale(1); }
+  50% { transform: scale(1.5); opacity: 0.5; }
+  100% { opacity: 0; transform: scale(0); }
+}
+#hud {
+  position: fixed;
+  top: 20px;
+  left: 0;
+  width: 100%;
+  text-align: center;
+  z-index: 100;
+  pointer-events: none;
+}
+#time-display {
+  font-size: 13px;
+  font-weight: 600;
+  color: rgba(255,255,255,0.7);
+  text-transform: uppercase;
+  letter-spacing: 2px;
+  margin-bottom: 6px;
+  text-shadow: 1px 1px 4px rgba(0,0,0,0.5);
+  transition: color 1s;
+}
+#score {
+  font-size: 48px;
+  font-weight: 800;
+  color: white;
+  text-shadow: 2px 2px 8px rgba(0,0,0,0.5), 0 0 20px rgba(0,0,0,0.2);
+  display: inline-block;
+  background: rgba(0,0,0,0.25);
+  padding: 8px 32px;
+  border-radius: 16px;
+  backdrop-filter: blur(4px);
+}
+#score-label {
+  font-size: 14px;
+  font-weight: 600;
+  color: rgba(255,255,255,0.8);
+  text-transform: uppercase;
+  letter-spacing: 3px;
+  margin-bottom: 4px;
+  text-shadow: 1px 1px 4px rgba(0,0,0,0.4);
+  transition: color 1s;
+}
+#particles {
+  position: fixed;
+  top: 0; left: 0;
+  width: 100%; height: 100%;
+  pointer-events: none;
+  z-index: 10;
+}
+.particle {
+  position: absolute;
+  border-radius: 50%;
+  pointer-events: none;
+  animation: particleFade 0.8s ease-out forwards;
+}
+@keyframes particleFade {
+  0% { opacity: 1; transform: translateY(0) scale(1); }
+  100% { opacity: 0; transform: translateY(-80px) scale(0); }
+}
+.popup {
+  position: fixed;
+  font-size: 32px;
+  font-weight: 800;
+  color: #ffffff;
+  text-shadow: 0 2px 8px rgba(0,0,0,0.4);
+  pointer-events: none;
+  z-index: 50;
+  animation: popUp 0.8s ease-out forwards;
+}
+@keyframes popUp {
+  0% { opacity: 1; transform: translateY(0) scale(0.5); }
+  30% { transform: translateY(-20px) scale(1.2); }
+  100% { opacity: 0; transform: translateY(-80px) scale(1); }
+}
+#clouds {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 40%;
+  z-index: 2;
+  pointer-events: none;
+  transition: opacity 1s;
+}
+.cloud {
+  position: absolute;
+  border-radius: 50px;
+  transition: background 1s;
+}
+#restart-btn {
+  position: fixed;
+  top: 100px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 100;
+  padding: 12px 32px;
+  font-size: 18px;
+  font-weight: 700;
+  background: rgba(255,255,255,0.2);
+  color: white;
+  border: 2px solid rgba(255,255,255,0.4);
+  border-radius: 12px;
+  cursor: pointer;
+  backdrop-filter: blur(4px);
+  transition: all 0.2s;
+  display: none;
+  pointer-events: all;
+}
+#restart-btn:hover {
+  background: rgba(255,255,255,0.35);
+  transform: translateX(-50%) scale(1.05);
+}
+#combo {
+  position: fixed;
+  top: 90px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 100;
+  font-size: 24px;
+  font-weight: 700;
+  color: #FFD700;
+  text-shadow: 0 0 20px rgba(255,215,0,0.6), 2px 2px 8px rgba(0,0,0,0.4);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+#fireflies {
+  position: fixed;
+  top: 0; left: 0;
+  width: 100%; height: 85%;
+  pointer-events: none;
+  z-index: 5;
+  opacity: 0;
+  transition: opacity 2s;
+}
+.firefly {
+  position: absolute;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: #aaff88;
+  box-shadow: 0 0 8px 4px rgba(170,255,136,0.4);
+  animation: fireflyFloat ease-in-out infinite alternate;
+}
+@keyframes fireflyFloat {
+  0% { transform: translate(0, 0); opacity: 0.3; }
+  50% { opacity: 1; }
+  100% { transform: translate(30px, -30px); opacity: 0.3; }
+}
+</style>
+</head>
+<body>
+<div id="sky"></div>
+<div id="stars"></div>
+<div id="clouds"></div>
+<div id="horizon-glow"></div>
+<div id="sun-moon"><div class="glow"></div><div class="body"></div></div>
+<div id="ground"></div>
+<div id="fireflies"></div>
+<div id="hud">
+  <div id="time-display">Day</div>
+  <div id="score-label">Grass Touched</div>
+  <div id="score">0</div>
+</div>
+<div id="combo"></div>
+<div id="particles"></div>
+<button id="restart-btn">Restart</button>
+
+<script>
+const sky = document.getElementById('sky');
+const starsEl = document.getElementById('stars');
+const sunMoon = document.getElementById('sun-moon');
+const sunBody = sunMoon.querySelector('.body');
+const sunGlow = sunMoon.querySelector('.glow');
+const ground = document.getElementById('ground');
+const horizonGlow = document.getElementById('horizon-glow');
+const scoreEl = document.getElementById('score');
+const comboEl = document.getElementById('combo');
+const particlesEl = document.getElementById('particles');
+const restartBtn = document.getElementById('restart-btn');
+const cloudsEl = document.getElementById('clouds');
+const timeDisplay = document.getElementById('time-display');
+const scoreLabel = document.getElementById('score-label');
+const firefliesEl = document.getElementById('fireflies');
+
+let score = 0;
+let combo = 0;
+let maxCombo = 0;
+let grassCount = 0;
+const MAX_GRASS = 250;
+const SPAWN_INTERVAL = 80;
+let spawnTimer = null;
+let gameOver = false;
+let totalTouched = 0;
+let timeOfDay = 0.25;
+let daySpeed = 0.0004;
+
+function rand(min, max) { return Math.random() * (max - min) + min; }
+function randInt(min, max) { return Math.floor(rand(min, max + 1)); }
+
+function lerpColor(c1, c2, t) {
+  t = Math.max(0, Math.min(1, t));
+  const r = Math.round(c1[0] + (c2[0] - c1[0]) * t);
+  const g = Math.round(c1[1] + (c2[1] - c1[1]) * t);
+  const b = Math.round(c1[2] + (c2[2] - c1[2]) * t);
+  return `rgb(${r},${g},${b})`;
+}
+
+function hexToRgb(hex) {
+  const r = parseInt(hex.slice(1,3), 16);
+  const g = parseInt(hex.slice(3,5), 16);
+  const b = parseInt(hex.slice(5,7), 16);
+  return [r,g,b];
+}
+
+const skyColors = {
+  night:    ['#0b0e2a','#1a1145','#2d1b69'],
+  dawn:     ['#ff7b54','#ffb26e','#ffd7a5'],
+  day:      ['#1e90ff','#4db8ff','#87CEEB'],
+  dusk:     ['#c44569','#e07c5f','#f39c6b'],
+};
+
+function getSkyGradient(t) {
+  t = ((t % 1) + 1) % 1;
+  let top, mid, bot;
+  if (t < 0.25) {
+    const p = t / 0.25;
+    top = lerpColor(hexToRgb(skyColors.night[0]), hexToRgb(skyColors.dawn[0]), p);
+    mid = lerpColor(hexToRgb(skyColors.night[1]), hexToRgb(skyColors.dawn[1]), p);
+    bot = lerpColor(hexToRgb(skyColors.night[2]), hexToRgb(skyColors.dawn[2]), p);
+  } else if (t < 0.5) {
+    const p = (t - 0.25) / 0.25;
+    top = lerpColor(hexToRgb(skyColors.dawn[0]), hexToRgb(skyColors.day[0]), p);
+    mid = lerpColor(hexToRgb(skyColors.dawn[1]), hexToRgb(skyColors.day[1]), p);
+    bot = lerpColor(hexToRgb(skyColors.dawn[2]), hexToRgb(skyColors.day[2]), p);
+  } else if (t < 0.75) {
+    const p = (t - 0.5) / 0.25;
+    top = lerpColor(hexToRgb(skyColors.day[0]), hexToRgb(skyColors.dusk[0]), p);
+    mid = lerpColor(hexToRgb(skyColors.day[1]), hexToRgb(skyColors.dusk[1]), p);
+    bot = lerpColor(hexToRgb(skyColors.day[2]), hexToRgb(skyColors.dusk[2]), p);
+  } else {
+    const p = (t - 0.75) / 0.25;
+    top = lerpColor(hexToRgb(skyColors.dusk[0]), hexToRgb(skyColors.night[0]), p);
+    mid = lerpColor(hexToRgb(skyColors.dusk[1]), hexToRgb(skyColors.night[1]), p);
+    bot = lerpColor(hexToRgb(skyColors.dusk[2]), hexToRgb(skyColors.night[2]), p);
+  }
+  return `linear-gradient(180deg, ${top} 0%, ${mid} 40%, ${bot} 100%)`;
+}
+
+function getGroundColor(t) {
+  t = ((t % 1) + 1) % 1;
+  if (t < 0.2) {
+    const p = t / 0.2;
+    return lerpColor(hexToRgb('#1a3a1a'), hexToRgb('#3d7a34'), p);
+  } else if (t < 0.3) {
+    const p = (t - 0.2) / 0.1;
+    return lerpColor(hexToRgb('#3d7a34'), hexToRgb('#5a9e4a'), p);
+  } else if (t < 0.7) {
+    return 'rgb(90,158,74)';
+  } else if (t < 0.85) {
+    const p = (t - 0.7) / 0.15;
+    return lerpColor(hexToRgb('#5a9e4a'), hexToRgb('#4a7a3a'), p);
+  } else {
+    const p = (t - 0.85) / 0.15;
+    return lerpColor(hexToRgb('#4a7a3a'), hexToRgb('#1a3a1a'), p);
+  }
+}
+
+function getHorizonGlow(t) {
+  t = ((t % 1) + 1) % 1;
+  if (t < 0.2) {
+    const p = t / 0.2;
+    return `radial-gradient(ellipse at 50% 100%, ${lerpColor([10,10,30], [255,120,60], p)} 0%, transparent 70%)`;
+  } else if (t < 0.35) {
+    const p = (t - 0.2) / 0.15;
+    return `radial-gradient(ellipse at 50% 100%, ${lerpColor([255,120,60], [255,200,150], p)} 0%, transparent 70%)`;
+  } else if (t < 0.5) {
+    const p = (t - 0.35) / 0.15;
+    return `radial-gradient(ellipse at 50% 100%, ${lerpColor([255,200,150], [100,180,255], Math.min(p*2,1))} 0%, transparent 70%)`;
+  } else if (t < 0.65) {
+    return 'transparent';
+  } else if (t < 0.8) {
+    const p = (t - 0.65) / 0.15;
+    return `radial-gradient(ellipse at 50% 100%, ${lerpColor([100,180,255], [255,140,80], p)} 0%, transparent 70%)`;
+  } else if (t < 0.9) {
+    const p = (t - 0.8) / 0.1;
+    return `radial-gradient(ellipse at 50% 100%, ${lerpColor([255,140,80], [255,80,50], p)} 0%, transparent 70%)`;
+  } else {
+    return `radial-gradient(ellipse at 50% 100%, rgba(255,80,50,0.3) 0%, transparent 70%)`;
+  }
+}
+
+function getSunMoonStyle(t) {
+  t = ((t % 1) + 1) % 1;
+  const angle = t * Math.PI * 2 - Math.PI / 2;
+  const cx = 50 + Math.cos(angle) * 38;
+  const cy = 75 - Math.sin(angle) * 40;
+
+  let isNight = t > 0.75 || t < 0.25;
+  let bodyColor, glowColor, glowSize;
+
+  if (isNight) {
+    bodyColor = '#f0f0e8';
+    glowColor = 'rgba(200,200,255,0.15)';
+    glowSize = '60px';
+  } else {
+    bodyColor = '#ffe066';
+    glowColor = 'rgba(255,200,100,0.4)';
+    glowSize = '80px';
+  }
+
+  return { x: cx, y: cy, bodyColor, glowColor, glowSize, isNight };
+}
+
+function updateStars(t) {
+  t = ((t % 1) + 1) % 1;
+  let opacity;
+  if (t < 0.15) opacity = t / 0.15;
+  else if (t < 0.35) opacity = 1;
+  else if (t < 0.5) opacity = 1 - (t - 0.35) / 0.15;
+  else opacity = 0;
+  starsEl.style.opacity = opacity;
+}
+
+function createStars() {
+  starsEl.innerHTML = '';
+  for (let i = 0; i < 200; i++) {
+    const star = document.createElement('div');
+    star.className = 'star';
+    const size = rand(1, 3);
+    star.style.width = size + 'px';
+    star.style.height = size + 'px';
+    star.style.left = rand(0, 100) + '%';
+    star.style.top = rand(0, 85) + '%';
+    star.style.animationDuration = rand(1.5, 4) + 's';
+    star.style.animationDelay = rand(0, 3) + 's';
+    starsEl.appendChild(star);
+  }
+}
+
+function createClouds() {
+  cloudsEl.innerHTML = '';
+  for (let i = 0; i < 10; i++) {
+    const cloud = document.createElement('div');
+    cloud.className = 'cloud';
+    const w = rand(80, 200);
+    const h = rand(25, 55);
+    cloud.style.width = w + 'px';
+    cloud.style.height = h + 'px';
+    cloud.style.top = rand(2, 30) + '%';
+    cloud.style.left = rand(-20, 100) + '%';
+    cloud.style.background = 'rgba(255,255,255,0.7)';
+    cloud.style.opacity = rand(0.3, 0.7);
+    cloud.style.animation = `cloudDrift ${rand(30, 60)}s linear infinite`;
+    cloud.style.animationDelay = rand(0, 40) + 's';
+    cloudsEl.appendChild(cloud);
+  }
+}
+
+function updateClouds(t) {
+  t = ((t % 1) + 1) % 1;
+  let opacity, color;
+  if (t < 0.15) {
+    const p = t / 0.15;
+    opacity = lerp(0.2, 0.8, p);
+    color = `rgba(255,${Math.round(200 + 55 * p)},${Math.round(150 + 105 * p)},0.7)`;
+  } else if (t < 0.5) {
+    opacity = 1;
+    color = 'rgba(255,255,255,0.7)';
+  } else if (t < 0.7) {
+    const p = (t - 0.5) / 0.2;
+    opacity = lerp(1, 0.5, p);
+    color = `rgba(255,${Math.round(255 - 80 * p)},${Math.round(255 - 120 * p)},0.7)`;
+  } else if (t < 0.85) {
+    const p = (t - 0.7) / 0.15;
+    opacity = lerp(0.5, 0.1, p);
+    color = `rgba(200,${Math.round(120 - 80 * p)},${Math.round(80 - 50 * p)},0.5)`;
+  } else {
+    opacity = 0.05;
+    color = 'rgba(100,100,120,0.3)';
+  }
+  cloudsEl.style.opacity = opacity;
+  document.querySelectorAll('.cloud').forEach(c => {
+    c.style.background = color;
+  });
+}
+
+function lerp(a, b, t) { return a + (b - a) * t; }
+
+function getTimeName(t) {
+  t = ((t % 1) + 1) % 1;
+  if (t < 0.08) return 'Deep Night';
+  if (t < 0.2) return 'Dawn';
+  if (t < 0.28) return 'Sunrise';
+  if (t < 0.45) return 'Morning';
+  if (t < 0.65) return 'Day';
+  if (t < 0.75) return 'Afternoon';
+  if (t < 0.85) return 'Sunset';
+  if (t < 0.92) return 'Dusk';
+  return 'Night';
+}
+
+function getTextColor(t) {
+  t = ((t % 1) + 1) % 1;
+  if (t > 0.8 || t < 0.2) return 'rgba(255,255,255,0.9)';
+  return 'rgba(255,255,255,0.8)';
+}
+
+function updateFireflies(t) {
+  t = ((t % 1) + 1) % 1;
+  let opacity;
+  if (t > 0.75 || t < 0.25) opacity = 1;
+  else if (t > 0.6 || t < 0.35) {
+    const p = Math.min(t - 0.6, 0.35 - t) / 0.15;
+    opacity = Math.max(0, Math.min(1, p));
+  } else opacity = 0;
+  firefliesEl.style.opacity = opacity;
+}
+
+function createFireflies() {
+  firefliesEl.innerHTML = '';
+  for (let i = 0; i < 30; i++) {
+    const f = document.createElement('div');
+    f.className = 'firefly';
+    f.style.left = rand(0, 100) + '%';
+    f.style.top = rand(0, 80) + '%';
+    f.style.animationDuration = rand(2, 5) + 's';
+    f.style.animationDelay = rand(0, 5) + 's';
+    f.style.width = rand(2, 5) + 'px';
+    f.style.height = f.style.width;
+    firefliesEl.appendChild(f);
+  }
+}
+
+function updateSky(t) {
+  sky.style.background = getSkyGradient(t);
+  ground.style.background = `linear-gradient(180deg, ${getGroundColor(t)} 0%, ${getGroundColor(t - 0.05)} 40%, ${getGroundColor(t - 0.1)} 100%)`;
+  horizonGlow.style.background = getHorizonGlow(t);
+
+  const s = getSunMoonStyle(t);
+  sunMoon.style.left = s.x + '%';
+  sunMoon.style.top = s.y + '%';
+  sunBody.style.background = s.bodyColor;
+  sunGlow.style.background = s.glowColor;
+  sunGlow.style.width = s.glowSize;
+  sunGlow.style.height = s.glowSize;
+
+  if (s.isNight) {
+    sunBody.style.boxShadow = '0 0 20px 5px rgba(200,200,255,0.2)';
+  } else {
+    sunBody.style.boxShadow = '0 0 80px 20px rgba(255,200,100,0.4)';
+  }
+
+  updateStars(t);
+  updateClouds(t);
+  updateFireflies(t);
+
+  const tc = getTextColor(t);
+  timeDisplay.style.color = tc;
+  timeDisplay.textContent = getTimeName(t);
+  scoreLabel.style.color = tc.replace('0.9', '0.7').replace('0.8', '0.6');
+}
+
+function spawnGrass() {
+  if (gameOver || grassCount >= MAX_GRASS) return;
+
+  const blade = document.createElement('div');
+  blade.className = 'grass-blade';
+
+  const groundRect = ground.getBoundingClientRect();
+  const x = rand(0, groundRect.width - 10);
+  const height = rand(25, 70);
+  const width = rand(4, 8);
+  const hue = randInt(90, 140);
+  const sat = randInt(50, 90);
+  const light = randInt(35, 55);
+
+  blade.style.left = x + 'px';
+  blade.style.height = height + 'px';
+  blade.style.width = width + 'px';
+  blade.style.background = `linear-gradient(to top, hsl(${hue}, ${sat}%, ${light}%), hsl(${hue + 20}, ${sat + 10}%, ${light + 20}%))`;
+  blade.style.transform = `rotate(${rand(-20, 20)}deg)`;
+  blade.style.borderRadius = rand(1, 4) + 'px ' + rand(1, 4) + 'px ' + '0 0';
+  blade.style.opacity = rand(0.7, 1);
+
+  blade.addEventListener('click', (e) => onGrassClick(e, blade));
+  blade.addEventListener('touchstart', (e) => {
+    e.preventDefault();
+    onGrassClick(e, blade);
+  });
+
+  ground.appendChild(blade);
+  grassCount++;
+}
+
+function onGrassClick(e, blade) {
+  if (gameOver || blade.classList.contains('clicked')) return;
+
+  blade.classList.add('clicked');
+
+  combo++;
+  if (combo > maxCombo) maxCombo = combo;
+  totalTouched++;
+
+  const points = 1 + Math.floor(combo / 5);
+  score += points;
+  scoreEl.textContent = score;
+
+  if (combo >= 3) {
+    comboEl.textContent = combo + 'x combo!';
+    comboEl.style.opacity = '1';
+    clearTimeout(comboEl._timeout);
+    comboEl._timeout = setTimeout(() => { comboEl.style.opacity = '0'; }, 1000);
+  }
+
+  const x = typeof e.clientX !== 'undefined' ? e.clientX : (e.changedTouches ? e.changedTouches[0].clientX : 0);
+  const y = typeof e.clientY !== 'undefined' ? e.clientY : (e.changedTouches ? e.changedTouches[0].clientY : 0);
+
+  showPopup(x, y, '+' + points);
+  spawnParticles(x, y, 6);
+
+  setTimeout(() => {
+    if (blade.parentNode) {
+      blade.parentNode.removeChild(blade);
+      grassCount--;
+    }
+  }, 300);
+}
+
+function showPopup(x, y, text) {
+  const popup = document.createElement('div');
+  popup.className = 'popup';
+  popup.textContent = text;
+  popup.style.left = x + 'px';
+  popup.style.top = y + 'px';
+  popup.style.transform = 'translate(-50%, -50%)';
+  document.body.appendChild(popup);
+  setTimeout(() => { popup.remove(); }, 800);
+}
+
+function spawnParticles(x, y, count) {
+  for (let i = 0; i < count; i++) {
+    const p = document.createElement('div');
+    p.className = 'particle';
+    const size = rand(4, 10);
+    p.style.width = size + 'px';
+    p.style.height = size + 'px';
+    p.style.left = x + rand(-10, 10) + 'px';
+    p.style.top = y + rand(-10, 10) + 'px';
+    p.style.background = `hsl(${randInt(90, 150)}, ${randInt(60, 100)}%, ${randInt(40, 70)}%)`;
+    p.style.animationDuration = rand(0.4, 0.9) + 's';
+    particlesEl.appendChild(p);
+    setTimeout(() => p.remove(), 900);
+  }
+}
+
+function endGame() {
+  gameOver = true;
+  clearInterval(spawnTimer);
+  restartBtn.style.display = 'block';
+  comboEl.textContent = `Game Over! Max combo: ${maxCombo} | Touched: ${totalTouched}`;
+  comboEl.style.opacity = '1';
+  comboEl.style.color = 'white';
+}
+
+function resetGame() {
+  gameOver = false;
+  score = 0;
+  combo = 0;
+  maxCombo = 0;
+  totalTouched = 0;
+  grassCount = 0;
+  scoreEl.textContent = '0';
+  comboEl.textContent = '';
+  comboEl.style.opacity = '0';
+  comboEl.style.color = '#FFD700';
+  restartBtn.style.display = 'none';
+  document.querySelectorAll('.grass-blade').forEach(b => b.remove());
+  clearInterval(spawnTimer);
+  spawnTimer = setInterval(() => {
+    for (let i = 0; i < 3; i++) spawnGrass();
+  }, SPAWN_INTERVAL);
+  for (let i = 0; i < 60; i++) setTimeout(spawnGrass, i * 30);
+}
+
+restartBtn.addEventListener('click', resetGame);
+
+createStars();
+createClouds();
+createFireflies();
+resetGame();
+
+function animate() {
+  timeOfDay += daySpeed;
+  if (timeOfDay > 1) timeOfDay -= 1;
+  updateSky(timeOfDay);
+  requestAnimationFrame(animate);
+}
+animate();
+</script>
+</body>
+</html>
